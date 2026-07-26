@@ -1,0 +1,32 @@
+#include "user_config.h"
+
+void User_GPIO_init(void)
+{
+    DL_GPIO_initDigitalOutput(LED_L0_IOMUX);
+    DL_GPIO_initDigitalOutput(LED_L1_IOMUX);
+    DL_GPIO_initDigitalOutput(LED_L2_IOMUX);
+    DL_GPIO_initDigitalOutput(BEEP_IOMUX);
+    DL_GPIO_initDigitalOutput(MOTOR_DIR_M1_DIR1_IOMUX);
+    DL_GPIO_initDigitalOutput(MOTOR_DIR_M1_DIR2_IOMUX);
+    DL_GPIO_initDigitalOutput(MOTOR_DIR_M2_DIR1_IOMUX);
+    DL_GPIO_initDigitalOutput(MOTOR_DIR_M2_DIR2_IOMUX);
+
+    DL_GPIO_setPins(LED_L0_PORT, LED_L0_PIN);
+    DL_GPIO_setPins(LED_L1_PORT, LED_L1_PIN);
+    DL_GPIO_setPins(LED_L2_PORT, LED_L2_PIN);
+    DL_GPIO_enableOutput(LED_L0_PORT, LED_L0_PIN);
+    DL_GPIO_enableOutput(LED_L1_PORT, LED_L1_PIN);
+    DL_GPIO_enableOutput(LED_L2_PORT, LED_L2_PIN);
+
+    DL_GPIO_clearPins(BEEP_PORT, BEEP_PIN_0_PIN);
+    DL_GPIO_enableOutput(BEEP_PORT, BEEP_PIN_0_PIN);
+
+    DL_GPIO_clearPins(MOTOR_DIR_M1_DIR1_PORT, MOTOR_DIR_M1_DIR1_PIN);
+    DL_GPIO_clearPins(MOTOR_DIR_M1_DIR2_PORT, MOTOR_DIR_M1_DIR2_PIN);
+    DL_GPIO_clearPins(MOTOR_DIR_M2_DIR1_PORT, MOTOR_DIR_M2_DIR1_PIN);
+    DL_GPIO_clearPins(MOTOR_DIR_M2_DIR2_PORT, MOTOR_DIR_M2_DIR2_PIN);
+    DL_GPIO_enableOutput(MOTOR_DIR_M1_DIR1_PORT, MOTOR_DIR_M1_DIR1_PIN);
+    DL_GPIO_enableOutput(MOTOR_DIR_M1_DIR2_PORT, MOTOR_DIR_M1_DIR2_PIN);
+    DL_GPIO_enableOutput(MOTOR_DIR_M2_DIR1_PORT, MOTOR_DIR_M2_DIR1_PIN);
+    DL_GPIO_enableOutput(MOTOR_DIR_M2_DIR2_PORT, MOTOR_DIR_M2_DIR2_PIN);
+}
