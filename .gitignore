@@ -1,3 +1,13 @@
+# Build outputs
 Debug/
+
+# IDE metadata (generated)
 .settings/
 .clangd/
+
+# Editor / OS
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
