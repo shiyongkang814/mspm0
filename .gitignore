@@ -1,9 +1,12 @@
 # Build outputs
 Debug/
 
-# IDE metadata (generated)
+# IDE generated meta
 .settings/
 .clangd/
+
+# Generated docs
+README.html
 
 # Editor / OS
 *.swp
