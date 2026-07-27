@@ -89,14 +89,16 @@ int main(void)
     /* Startup settle */
     for (int i = 0; i < 100; i++) { delay_cycles(400000); gray_read(); }
 
-    int speed  = 6400;   /* straight */
-    int trn_sp = 5000;   /* turn (one fwd + one rev) */
+    int speed   = 6400;  /* straight: ~20% duty */
+    int t_fast  = 3000;  /* turn outer: ~62% */
+    int t_slow  = 7000;  /* turn inner: ~12% */
 
-    int turn_state = 0;   /* 0=straight, 1=right, -1=left */
-    int turn_cnt   = 0;   /* countdown in current phase */
+    int turn_state = 0;
+    int turn_cnt   = 0;
     int phase      = 0;   /* 0=track, 1=pre_delay, 2=turn */
     int last_dir   = 0;
-    int lost       = 0;   /* consecutive white frames */
+    int lost       = 0;
+    int center_cnt = 0;
     int ticks      = 0;
 
     while (1) {
@@ -104,7 +106,7 @@ int main(void)
 
         /* Cross → reset */
         if (err >= 99) {
-            phase = 0; turn_state = 0; turn_cnt = 0; lost = 0;
+            phase = 0; turn_state = 0; turn_cnt = 0; lost = 0; center_cnt = 0;
             m1_fwd(); m2_fwd();
             DL_TimerA_setCaptureCompareValue(MOTOR_PWM_INST, speed, DL_TIMER_CC_2_INDEX);
             DL_TimerA_setCaptureCompareValue(MOTOR_PWM_INST, speed, DL_TIMER_CC_3_INDEX);
@@ -125,53 +127,52 @@ int main(void)
         /* === Corner trigger (only in tracking mode) === */
         if ((err > 2 || err < -2) && phase == 0) {
             turn_state = (err > 0) ? 1 : -1;
-            phase = 1;          /* enter pre-delay */
-            turn_cnt = 60;      /* ~1.0s go straight first */
+            phase = 1;
+            turn_cnt = 30;      /* ~0.5s pre-delay */
         }
 
-        /* === Pre-delay: drive straight to let rear wheels reach corner === */
+        /* === Pre-delay: drive straight so rear wheels reach corner === */
         if (phase == 1) {
             turn_cnt--;
             if (turn_cnt == 0) {
-                phase = 2;      /* start turning */
-                turn_cnt = 100; /* max turn duration */
+                phase = 2;
+                turn_cnt = 200;  /* max turn duration */
+                center_cnt = 0;
             }
             m1_fwd(); m2_fwd();
             DL_TimerA_setCaptureCompareValue(MOTOR_PWM_INST, speed, DL_TIMER_CC_2_INDEX);
             DL_TimerA_setCaptureCompareValue(MOTOR_PWM_INST, speed, DL_TIMER_CC_3_INDEX);
         }
 
-        /* === Active turn: counter-rotate in place === */
+        /* === Active turn: differential steering === */
         if (phase == 2) {
             turn_cnt--;
-            /* Exit: line centered for several frames OR timer expired */
-            static int center_frames = 0;
-            if (err >= -1 && err <= 1 && err != -99) {
-                center_frames++;
-                if (center_frames > 6 || turn_cnt == 0) {
-                    phase = 0; turn_state = 0; center_frames = 0;
-                }
-            } else {
-                center_frames = 0;
-            }
-            /* Also exit if timer expired and line is visible */
-            if (turn_cnt == 0 && err != -99) {
-                phase = 0; turn_state = 0;
+
+            /* Count centered frames for exit */
+            if (err >= -1 && err <= 1 && err != -99) center_cnt++;
+            else center_cnt = 0;
+
+            /* Exit when line found OR timeout */
+            if (center_cnt > 3 || turn_cnt == 0) {
+                phase = 0; turn_state = 0; center_cnt = 0;
             }
 
             if (phase == 2) {
-                if (turn_state > 0) { m1_fwd(); m2_rev(); }
-                else                { m1_rev(); m2_fwd(); }
-                DL_TimerA_setCaptureCompareValue(MOTOR_PWM_INST, trn_sp, DL_TIMER_CC_2_INDEX);
-                DL_TimerA_setCaptureCompareValue(MOTOR_PWM_INST, trn_sp, DL_TIMER_CC_3_INDEX);
+                m1_fwd(); m2_fwd();  /* both forward, differential */
+                int m1, m2;
+                if (turn_state > 0) { m1 = t_fast; m2 = t_slow; }  /* RIGHT: M1 fast, M2 slow */
+                else               { m1 = t_slow; m2 = t_fast; }  /* LEFT:  M1 slow, M2 fast */
+                DL_TimerA_setCaptureCompareValue(MOTOR_PWM_INST, m1, DL_TIMER_CC_2_INDEX);
+                DL_TimerA_setCaptureCompareValue(MOTOR_PWM_INST, m2, DL_TIMER_CC_3_INDEX);
             }
         }
 
-        /* === Memory turn: all-white for too long during tracking → find line === */
+        /* === Memory turn: all-white too long → aggressive search === */
         if (lost > 8 && phase == 0 && last_dir != 0) {
             turn_state = last_dir;
             phase = 2;
-            turn_cnt = 60;
+            turn_cnt = 200;  /* long memory turn */
+            center_cnt = 0;
         }
 
         /* === Normal line tracking (phase 0 only, no turn active) === */
